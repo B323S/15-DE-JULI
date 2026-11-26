@@ -1,0 +1,14 @@
+{
+  "name": "invitacion-15-juli",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Invitación web móvil para los 15 años de Juli",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
