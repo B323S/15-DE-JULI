@@ -27,6 +27,9 @@
             gold: '#D4AF37',
             goldDeep: '#A9841E',
             goldLight: '#EDD582',
+            sage: '#7EA97E',
+            sageDeep: '#4B7451',
+            sageLight: '#C5DEC0',
             blush: '#E9A6B5',
             lavender: '#A88BC4',
             ink: '#2C222E',
@@ -135,18 +138,19 @@
         overflow: hidden;
       }
 
-      /* Fondo desenfocado elegante para computadoras */
+      /* Fondo desenfocado elegante para computadoras (Dorado, Verde, Rosa y Lila) */
       .desktop-backdrop {
         display: block;
         position: fixed;
         inset: -40px;
         z-index: 0;
         background:
-          radial-gradient(circle at 18% 22%, rgba(233, 166, 181, 0.42) 0%, transparent 45%),
-          radial-gradient(circle at 82% 24%, rgba(168, 139, 196, 0.40) 0%, transparent 48%),
-          radial-gradient(circle at 52% 82%, rgba(212, 175, 55, 0.28) 0%, transparent 50%),
-          radial-gradient(circle at 50% 50%, rgba(245, 232, 201, 0.24) 0%, #241C27 72%);
-        filter: blur(28px) saturate(1.1);
+          radial-gradient(circle at 18% 20%, rgba(233, 166, 181, 0.42) 0%, transparent 44%),
+          radial-gradient(circle at 82% 22%, rgba(168, 139, 196, 0.42) 0%, transparent 46%),
+          radial-gradient(circle at 22% 80%, rgba(126, 169, 126, 0.38) 0%, transparent 46%),
+          radial-gradient(circle at 76% 82%, rgba(212, 175, 55, 0.30) 0%, transparent 48%),
+          radial-gradient(circle at 50% 50%, rgba(245, 232, 201, 0.22) 0%, #202320 74%);
+        filter: blur(28px) saturate(1.12);
         pointer-events: none;
       }
 
@@ -337,22 +341,200 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Selector táctil de asistencia (radio personalizado) */
-    .rsvp-option input:checked + .rsvp-card {
-      border-color: #D4AF37;
-      background: linear-gradient(145deg, rgba(255, 251, 241, 0.94), rgba(233, 166, 181, 0.22));
-      box-shadow: 0 8px 20px -10px rgba(212, 175, 55, 0.55), inset 0 0 0 1px rgba(212, 175, 55, 0.45);
+    /* =====================================================================
+       ANIMACIÓN 3D DE VENTANA ARQUEADA PARA LA FOTO PRINCIPAL
+       ===================================================================== */
+    .window-stage {
+      perspective: 1100px;
+      -webkit-perspective: 1100px;
+      transform-style: preserve-3d;
     }
 
-    .rsvp-option input:checked + .rsvp-card .rsvp-radio-dot {
-      border-color: #A9841E;
-      background-color: #D4AF37;
-      box-shadow: inset 0 0 0 3px #FAF2DF;
+    .window-photo {
+      transform: scale(1.1);
+      filter: brightness(0.84) saturate(0.94);
+      transition:
+        transform 3.1s cubic-bezier(0.22, 0.85, 0.28, 1) 0.25s,
+        filter 2.6s ease 0.25s;
+      will-change: transform, filter;
     }
 
-    .rsvp-option input:focus-visible + .rsvp-card {
-      outline: 2px solid #D4AF37;
-      outline-offset: 2px;
+    .window-stage.is-open .window-photo {
+      transform: scale(1);
+      filter: brightness(1) saturate(1);
+    }
+
+    .window-light-reveal {
+      background: radial-gradient(
+        circle at 50% 48%,
+        rgba(255, 248, 224, 0.82) 0%,
+        rgba(212, 175, 55, 0.28) 45%,
+        transparent 75%
+      );
+      opacity: 0;
+      transition: opacity 1.5s ease 0.2s;
+      pointer-events: none;
+    }
+
+    .window-stage.is-opening .window-light-reveal {
+      opacity: 1;
+    }
+
+    .window-shutters {
+      perspective: 1100px;
+      -webkit-perspective: 1100px;
+      transform-style: preserve-3d;
+    }
+
+    .window-shutter {
+      position: relative;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(160deg, #FBF4E3 0%, #F1E0B8 55%, #E7CE98 100%);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      will-change: transform, opacity;
+      transition:
+        transform 2.85s cubic-bezier(0.22, 0.85, 0.28, 1) 0.25s,
+        opacity 0.75s ease 2.25s,
+        box-shadow 2s ease 0.25s;
+    }
+
+    .window-shutter-left {
+      transform-origin: left center;
+      border-right: 1px solid rgba(169, 132, 30, 0.65);
+      box-shadow: inset -6px 0 14px rgba(44, 34, 46, 0.08);
+    }
+
+    .window-shutter-right {
+      transform-origin: right center;
+      border-left: 1px solid rgba(169, 132, 30, 0.65);
+      box-shadow: inset 6px 0 14px rgba(44, 34, 46, 0.08);
+    }
+
+    .window-stage.is-open .window-shutter-left {
+      transform: rotateY(-112deg);
+      opacity: 0;
+      box-shadow: 12px 0 28px rgba(44, 34, 46, 0.26);
+    }
+
+    .window-stage.is-open .window-shutter-right {
+      transform: rotateY(112deg);
+      opacity: 0;
+      box-shadow: -12px 0 28px rgba(44, 34, 46, 0.26);
+    }
+
+    /* Al cerrar manualmente para repetir la animación, vuelve suave sin delay */
+    .window-stage.is-closing .window-shutter {
+      transition:
+        transform 1.1s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.35s ease;
+    }
+
+    .window-pane {
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.62) 0%,
+        rgba(233, 166, 181, 0.16) 52%,
+        rgba(168, 139, 196, 0.2) 100%
+      );
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    @keyframes sealGlow {
+      0%, 100% {
+        transform: translate(-50%, -50%) scale(1);
+        box-shadow: 0 8px 22px -6px rgba(212, 175, 55, 0.55);
+      }
+      50% {
+        transform: translate(-50%, -50%) scale(1.06);
+        box-shadow: 0 10px 28px -4px rgba(212, 175, 55, 0.85);
+      }
+    }
+
+    .window-seal {
+      animation: sealGlow 2.2s ease-in-out infinite;
+      transition:
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.65s ease;
+    }
+
+    .window-stage.is-open .window-seal {
+      animation: none;
+      transform: translate(-50%, -50%) scale(1.26);
+      opacity: 0;
+    }
+
+    /* =====================================================================
+       FONDO MÁGICO "LA PRINCESA Y EL SAPO": LUCIÉRNAGAS Y NENÚFARES SUTILES
+       ===================================================================== */
+    .bayou-layer {
+      position: sticky;
+      top: 0;
+      height: 0;
+      overflow: visible;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .bayou-viewport {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+      .bayou-viewport {
+        height: min(838px, calc(100dvh - 58px));
+      }
+    }
+
+    .bayou-firefly {
+      position: absolute;
+      border-radius: 9999px;
+      will-change: transform, opacity;
+      animation:
+        fireflyFloat var(--dur, 13s) ease-in-out var(--delay, 0s) infinite,
+        fireflyTwinkle var(--twinkle, 4.2s) ease-in-out var(--delay, 0s) infinite;
+    }
+
+    @keyframes fireflyFloat {
+      0% {
+        transform: translate3d(0, 14px, 0) scale(0.85);
+      }
+      28% {
+        transform: translate3d(var(--dx1, 14px), -28px, 0) scale(1.08);
+      }
+      62% {
+        transform: translate3d(var(--dx2, -12px), -74px, 0) scale(0.95);
+      }
+      100% {
+        transform: translate3d(var(--dx3, 8px), -122px, 0) scale(0.8);
+      }
+    }
+
+    @keyframes fireflyTwinkle {
+      0%, 100% { opacity: 0.14; }
+      45% { opacity: var(--peak, 0.85); }
+      70% { opacity: 0.32; }
+    }
+
+    @keyframes lotusSway {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      50% { transform: translate3d(4px, -6px, 0) rotate(2.5deg); }
+    }
+
+    .lotus-float {
+      animation: lotusSway 11s ease-in-out infinite;
+    }
+
+    .lotus-float-reverse {
+      animation: lotusSway 14s ease-in-out infinite reverse;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -363,8 +545,21 @@
       }
       .animate-drift,
       .animate-drift-slow,
-      .animate-scroll-hint {
+      .animate-scroll-hint,
+      .bayou-firefly,
+      .lotus-float,
+      .lotus-float-reverse {
         animation: none;
+      }
+      .window-photo {
+        transform: none;
+        filter: none;
+        transition: none;
+      }
+      .window-shutters,
+      .window-seal,
+      .window-light-reveal {
+        display: none;
       }
       html,
       .phone-screen {
@@ -384,14 +579,127 @@
       <div class="phone-notch" aria-hidden="true"></div>
 
       <main id="phone-screen" class="phone-screen paper-grain" aria-label="Invitación digital Mis 15 Años de Juli">
+        <!-- Capa ambiental sutil inspirada en "La Princesa y el Sapo" (luciérnagas y nenúfares) -->
+        <div class="bayou-layer" aria-hidden="true">
+          <div class="bayou-viewport">
+            <!-- Neblina acuarela suave en Verde, Rosa, Lila y Dorado -->
+            <div
+              class="absolute -top-12 -right-14 w-56 h-56 rounded-full opacity-35 blur-3xl animate-drift-slow"
+              style="background: radial-gradient(circle, rgba(126, 169, 126, 0.58) 0%, rgba(126, 169, 126, 0) 72%);"
+            ></div>
+            <div
+              class="absolute top-[42%] -left-16 w-56 h-56 rounded-full opacity-30 blur-3xl animate-drift"
+              style="background: radial-gradient(circle, rgba(233, 166, 181, 0.55) 0%, rgba(233, 166, 181, 0) 72%);"
+            ></div>
+            <div
+              class="absolute bottom-8 -right-14 w-60 h-60 rounded-full opacity-30 blur-3xl animate-drift-slow"
+              style="background: radial-gradient(circle, rgba(168, 139, 196, 0.52) 0%, rgba(168, 139, 196, 0) 72%);"
+            ></div>
+            <div
+              class="absolute -bottom-10 left-1/4 w-52 h-52 rounded-full opacity-28 blur-3xl animate-drift"
+              style="background: radial-gradient(circle, rgba(126, 169, 126, 0.45) 0%, rgba(212, 175, 55, 0.25) 45%, transparent 74%);"
+            ></div>
+
+            <!-- Nenúfar / Flor de Loto botánica sutil (esquina superior derecha) -->
+            <svg
+              class="lotus-float absolute -top-3 -right-5 w-32 h-32 opacity-[0.22]"
+              viewBox="0 0 120 120"
+              fill="none"
+            >
+              <!-- Hoja de nenúfar verde -->
+              <path
+                d="M95 72C104 54 96 32 76 26C56 20 35 32 32 52C30 68 42 84 60 88C74 91 88 85 95 72Z"
+                fill="#7EA97E"
+                fill-opacity="0.32"
+                stroke="#4B7451"
+                stroke-width="1"
+              />
+              <!-- Pétalos de loto en rosa y lila con borde dorado -->
+              <path
+                d="M64 26C70 38 70 50 64 60C58 50 58 38 64 26Z"
+                fill="#E9A6B5"
+                fill-opacity="0.6"
+                stroke="#D4AF37"
+                stroke-width="0.9"
+              />
+              <path
+                d="M64 60C51 54 44 43 44 32C55 37 62 47 64 60Z"
+                fill="#A88BC4"
+                fill-opacity="0.45"
+                stroke="#D4AF37"
+                stroke-width="0.85"
+              />
+              <path
+                d="M64 60C77 54 84 43 84 32C73 37 66 47 64 60Z"
+                fill="#E9A6B5"
+                fill-opacity="0.5"
+                stroke="#D4AF37"
+                stroke-width="0.85"
+              />
+              <circle cx="64" cy="54" r="3" fill="#D4AF37" />
+            </svg>
+
+            <!-- Nenúfar y hojas botánicas sutiles (esquina inferior izquierda) -->
+            <svg
+              class="lotus-float-reverse absolute bottom-4 -left-6 w-36 h-36 opacity-[0.22]"
+              viewBox="0 0 130 130"
+              fill="none"
+            >
+              <path
+                d="M28 92C18 74 26 50 48 44C68 38 90 50 92 72C94 90 80 106 60 108C45 110 34 103 28 92Z"
+                fill="#7EA97E"
+                fill-opacity="0.34"
+                stroke="#4B7451"
+                stroke-width="1"
+              />
+              <path
+                d="M58 46C65 59 65 72 58 83C51 72 51 59 58 46Z"
+                fill="#E9A6B5"
+                fill-opacity="0.55"
+                stroke="#D4AF37"
+                stroke-width="0.9"
+              />
+              <path
+                d="M58 83C44 76 37 64 38 52C49 58 56 69 58 83Z"
+                fill="#A88BC4"
+                fill-opacity="0.48"
+                stroke="#D4AF37"
+                stroke-width="0.85"
+              />
+              <path
+                d="M58 83C72 76 79 64 78 52C67 58 60 69 58 83Z"
+                fill="#E9A6B5"
+                fill-opacity="0.48"
+                stroke="#D4AF37"
+                stroke-width="0.85"
+              />
+              <circle cx="58" cy="76" r="3" fill="#D4AF37" />
+            </svg>
+
+            <!-- Luciérnagas mágicas flotantes (Dorado, Verde, Rosa y Lila) -->
+            <span class="bayou-firefly" style="left: 11%; top: 24%; width: 5px; height: 5px; background: #F5DA7A; box-shadow: 0 0 10px 3px rgba(212,175,55,0.75); --dur: 14s; --delay: 0s; --twinkle: 3.8s; --dx1: 12px; --dx2: -10px; --dx3: 8px; --peak: 0.9;"></span>
+            <span class="bayou-firefly" style="left: 84%; top: 30%; width: 4.5px; height: 4.5px; background: #A7D49D; box-shadow: 0 0 10px 3px rgba(126,169,126,0.7); --dur: 16s; --delay: -3s; --twinkle: 4.5s; --dx1: -14px; --dx2: 10px; --dx3: -6px; --peak: 0.85;"></span>
+            <span class="bayou-firefly" style="left: 22%; top: 56%; width: 4px; height: 4px; background: #F2B5C3; box-shadow: 0 0 9px 2.5px rgba(233,166,181,0.72); --dur: 15s; --delay: -6s; --twinkle: 4.1s; --dx1: 16px; --dx2: -8px; --dx3: 10px; --peak: 0.8;"></span>
+            <span class="bayou-firefly" style="left: 76%; top: 64%; width: 5px; height: 5px; background: #C4ACDE; box-shadow: 0 0 10px 3px rgba(168,139,196,0.72); --dur: 17s; --delay: -2s; --twinkle: 4.8s; --dx1: -12px; --dx2: 14px; --dx3: -8px; --peak: 0.82;"></span>
+            <span class="bayou-firefly" style="left: 9%; top: 78%; width: 5.5px; height: 5.5px; background: #F6DF87; box-shadow: 0 0 12px 3.5px rgba(212,175,55,0.82); --dur: 13.5s; --delay: -8s; --twinkle: 3.4s; --dx1: 14px; --dx2: -12px; --dx3: 6px; --peak: 0.92;"></span>
+            <span class="bayou-firefly" style="left: 89%; top: 76%; width: 4.5px; height: 4.5px; background: #9FD096; box-shadow: 0 0 10px 3px rgba(126,169,126,0.72); --dur: 15.5s; --delay: -5s; --twinkle: 4.3s; --dx1: -10px; --dx2: 12px; --dx3: -10px; --peak: 0.85;"></span>
+            <span class="bayou-firefly" style="left: 48%; top: 88%; width: 4px; height: 4px; background: #F5DA7A; box-shadow: 0 0 9px 2.5px rgba(212,175,55,0.75); --dur: 18s; --delay: -9s; --twinkle: 4.6s; --dx1: 10px; --dx2: -14px; --dx3: 8px; --peak: 0.8;"></span>
+            <span class="bayou-firefly" style="left: 34%; top: 38%; width: 3.5px; height: 3.5px; background: #B0D8A7; box-shadow: 0 0 8px 2px rgba(126,169,126,0.68); --dur: 16.5s; --delay: -11s; --twinkle: 5s; --dx1: -8px; --dx2: 12px; --dx3: -6px; --peak: 0.78;"></span>
+            <span class="bayou-firefly" style="left: 66%; top: 44%; width: 3.5px; height: 3.5px; background: #F1B3C2; box-shadow: 0 0 8px 2px rgba(233,166,181,0.7); --dur: 14.5s; --delay: -4s; --twinkle: 3.9s; --dx1: 10px; --dx2: -10px; --dx3: 12px; --peak: 0.78;"></span>
+            <span class="bayou-firefly" style="left: 16%; top: 92%; width: 4.5px; height: 4.5px; background: #C2A8DC; box-shadow: 0 0 10px 3px rgba(168,139,196,0.7); --dur: 16s; --delay: -1s; --twinkle: 4.4s; --dx1: 14px; --dx2: -6px; --dx3: 10px; --peak: 0.8;"></span>
+            <span class="bayou-firefly" style="left: 82%; top: 16%; width: 4px; height: 4px; background: #F7E18C; box-shadow: 0 0 10px 3px rgba(212,175,55,0.8); --dur: 15s; --delay: -7s; --twinkle: 3.6s; --dx1: -12px; --dx2: 8px; --dx3: -8px; --peak: 0.88;"></span>
+            <span class="bayou-firefly" style="left: 60%; top: 82%; width: 4px; height: 4px; background: #A7D49D; box-shadow: 0 0 9px 2.5px rgba(126,169,126,0.72); --dur: 17.5s; --delay: -12s; --twinkle: 4.7s; --dx1: -10px; --dx2: 14px; --dx3: -6px; --peak: 0.82;"></span>
+          </div>
+        </div>
+
         <!-- =================================================================
              SECCIÓN 1: PORTADA PRINCIPAL + MENSAJE DE DIOS
              ================================================================= -->
         <section
           id="portada"
-          class="relative min-h-[100dvh] flex flex-col justify-between px-5 pt-11 pb-8 overflow-hidden"
+          class="relative z-10 min-h-[100dvh] flex flex-col justify-between px-5 pt-11 pb-8 overflow-hidden"
         >
-          <!-- Acentos difuminados en Rosa (#E9A6B5) y Lila (#A88BC4) -->
+          <!-- Acentos difuminados en Rosa (#E9A6B5), Lila (#A88BC4), Verde (#7EA97E) y Dorado (#D4AF37) -->
           <div
             aria-hidden="true"
             class="pointer-events-none absolute -top-20 -left-20 w-72 h-72 rounded-full opacity-55 blur-3xl animate-drift"
@@ -401,6 +709,11 @@
             aria-hidden="true"
             class="pointer-events-none absolute top-24 -right-24 w-80 h-80 rounded-full opacity-45 blur-3xl animate-drift-slow"
             style="background: radial-gradient(circle, #A88BC4 0%, rgba(168, 139, 196, 0) 72%);"
+          ></div>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute top-[46%] -left-20 w-72 h-72 rounded-full opacity-40 blur-3xl animate-drift-slow"
+            style="background: radial-gradient(circle, #7EA97E 0%, rgba(126, 169, 126, 0) 72%);"
           ></div>
           <div
             aria-hidden="true"
@@ -468,7 +781,7 @@
               </svg>
             </div>
 
-            <!-- Foto Principal de Juli en Marco Arco Editorial Dorado -->
+            <!-- Foto Principal de Juli en Marco Ventana Arqueada con Animación de Apertura -->
             <div class="reveal is-visible relative mt-4 w-full max-w-[268px] mx-auto">
               <!-- Halo luminoso sutil rosa y dorado detrás del retrato -->
               <div
@@ -477,14 +790,55 @@
                 style="background: linear-gradient(160deg, rgba(233, 166, 181, 0.45), rgba(212, 175, 55, 0.32), rgba(168, 139, 196, 0.4));"
               ></div>
               <div class="relative p-2 rounded-t-[146px] rounded-b-[26px] bg-gradient-to-b from-creamSoft/90 via-cream/80 to-creamSoft/90 border border-gold/75 shadow-goldGlow">
-                <div class="relative w-full aspect-[4/5] rounded-t-[138px] rounded-b-[20px] overflow-hidden border border-gold/40 bg-creamSoft">
+                <div
+                  id="portrait-window"
+                  role="button"
+                  tabindex="0"
+                  title="Toca para repetir la apertura de la ventana"
+                  aria-label="Retrato principal de Juli en marco de ventana. Toca para repetir la animación de apertura."
+                  class="window-stage relative w-full aspect-[4/5] rounded-t-[138px] rounded-b-[20px] overflow-hidden border border-gold/45 bg-creamSoft cursor-pointer select-none"
+                >
                   <!-- FOTO PRINCIPAL DE JULI -->
                   <img
+                    id="portrait-main-img"
                     src="/fotos/fotoprin.jpg"
                     alt="Retrato principal de Juli en sus 15 años"
-                    class="w-full h-full object-cover object-[50%_72%]"
+                    class="window-photo w-full h-full object-cover object-[50%_72%]"
                     fetchpriority="high"
                   />
+
+                  <!-- Destello cálido al abrirse la ventana -->
+                  <div aria-hidden="true" class="window-light-reveal absolute inset-0"></div>
+
+                  <!-- Hojas de ventana francesa arqueada (se abren en 3D) -->
+                  <div aria-hidden="true" class="window-shutters pointer-events-none absolute inset-0 flex">
+                    <!-- Hoja izquierda -->
+                    <div class="window-shutter window-shutter-left p-2.5 pr-2 flex flex-col gap-2">
+                      <div class="window-pane flex-[1.2] rounded-tl-[124px] rounded-tr-[4px] rounded-b-[4px]"></div>
+                      <div class="window-pane flex-1 rounded-[4px]"></div>
+                      <div class="window-pane flex-1 rounded-bl-[12px] rounded-br-[4px] rounded-t-[4px]"></div>
+                      <!-- Manija dorada izquierda -->
+                      <span class="absolute right-1.5 top-1/2 -translate-y-1/2 w-1.5 h-6 rounded-full bg-gradient-to-b from-goldLight via-gold to-goldDeep shadow-sm"></span>
+                    </div>
+
+                    <!-- Hoja derecha -->
+                    <div class="window-shutter window-shutter-right p-2.5 pl-2 flex flex-col gap-2">
+                      <div class="window-pane flex-[1.2] rounded-tr-[124px] rounded-tl-[4px] rounded-b-[4px]"></div>
+                      <div class="window-pane flex-1 rounded-[4px]"></div>
+                      <div class="window-pane flex-1 rounded-br-[12px] rounded-bl-[4px] rounded-t-[4px]"></div>
+                      <!-- Manija dorada derecha -->
+                      <span class="absolute left-1.5 top-1/2 -translate-y-1/2 w-1.5 h-6 rounded-full bg-gradient-to-b from-goldLight via-gold to-goldDeep shadow-sm"></span>
+                    </div>
+                  </div>
+
+                  <!-- Sello dorado central XV (se desvanece justo al abrirse la ventana) -->
+                  <div
+                    aria-hidden="true"
+                    class="window-seal pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full bg-gradient-to-br from-creamSoft via-goldLight/60 to-gold border border-goldDeep/70 shadow-goldGlow flex items-center justify-center"
+                  >
+                    <span class="font-serif italic font-semibold text-[1.15rem] tracking-wide text-ink">XV</span>
+                  </div>
+
                   <div
                     aria-hidden="true"
                     class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-ink/20 via-transparent to-transparent"
@@ -505,16 +859,43 @@
               </p>
             </div>
 
-            <!-- Código de vestimenta visible de forma elegante -->
+            <!-- Código de vestimenta + colores reservados -->
             <div
-              class="reveal is-visible mt-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-lavender/50 bg-gradient-to-r from-blush/20 via-creamSoft/80 to-lavender/25 shadow-sm"
+              class="reveal is-visible mt-4 w-full max-w-[330px] rounded-2xl px-4 py-3.5 border border-lavender/50 bg-gradient-to-b from-creamSoft/85 via-blush/15 to-lavender/20 shadow-sm text-center"
             >
-              <svg class="w-3.5 h-3.5 text-goldDeep shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.2 4.6L19 9.5l-3.6 3.5.9 5-4.3-2.3L7.7 18l.9-5L5 9.5l4.8-1.9L12 3z" />
-              </svg>
-              <span class="text-[12px] font-medium tracking-[0.04em] text-ink">
-                Código de vestimenta: <strong class="font-semibold text-ink">Formal</strong>
-              </span>
+              <div class="inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-goldDeep">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.2 4.6L19 9.5l-3.6 3.5.9 5-4.3-2.3L7.7 18l.9-5L5 9.5l4.8-1.9L12 3z" />
+                </svg>
+                <span>Código de vestimenta</span>
+              </div>
+
+              <p class="mt-1.5 text-[13px] leading-relaxed text-ink/95 font-medium">
+                Déjate llevar por el encanto de la noche y acompáñanos con un look de ocasión.
+              </p>
+
+              <!-- Colores que no se pueden usar -->
+              <div class="mt-3 pt-2.5 border-t border-gold/30">
+                <p class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-inkSoft">
+                  Colores reservados (no usar)
+                </p>
+                <div class="mt-2 flex items-center justify-center gap-3">
+                  <!-- Verde -->
+                  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-creamSoft/90 border border-gold/40 text-[12px] font-semibold text-ink">
+                    <span class="relative w-4 h-4 rounded-full border border-ink/20 shadow-inner shrink-0 flex items-center justify-center" style="background: #2E6F40;" aria-hidden="true">
+                      <span class="block w-[14px] h-[1.5px] bg-white/90 rotate-45 rounded-full"></span>
+                    </span>
+                    Verde
+                  </span>
+                  <!-- Dorado -->
+                  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-creamSoft/90 border border-gold/40 text-[12px] font-semibold text-ink">
+                    <span class="relative w-4 h-4 rounded-full border border-ink/20 shadow-inner shrink-0 flex items-center justify-center" style="background: linear-gradient(135deg, #B58B1E, #EDD582, #C39B24);" aria-hidden="true">
+                      <span class="block w-[14px] h-[1.5px] bg-ink/85 rotate-45 rounded-full"></span>
+                    </span>
+                    Dorado
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -564,25 +945,25 @@
           </div>
         </section>
 
-        <!-- Divisor editorial fino -->
-        <div class="px-8 flex items-center justify-center gap-3" aria-hidden="true">
-          <span class="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gold/45 to-gold/65"></span>
-          <span class="w-1.5 h-1.5 rotate-45 bg-gold/80"></span>
-          <span class="h-[1px] flex-1 bg-gradient-to-l from-transparent via-gold/45 to-gold/65"></span>
+        <!-- Divisor editorial fino (Dorado + Verde) -->
+        <div class="relative z-10 px-8 flex items-center justify-center gap-3" aria-hidden="true">
+          <span class="h-[1px] flex-1 bg-gradient-to-r from-transparent via-sage/60 to-gold/70"></span>
+          <span class="w-1.5 h-1.5 rotate-45 bg-sageDeep/80"></span>
+          <span class="h-[1px] flex-1 bg-gradient-to-l from-transparent via-blush/60 to-gold/70"></span>
         </div>
 
         <!-- =================================================================
              SECCIÓN 2: TIEMPO RESTANTE (CUENTA REGRESIVA EN VIVO)
              ================================================================= -->
-        <section id="cuenta-regresiva" class="relative px-5 py-12 overflow-hidden">
+        <section id="cuenta-regresiva" class="relative z-10 px-5 py-12 overflow-hidden">
           <div
             aria-hidden="true"
-            class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-40 rounded-full opacity-30 blur-3xl"
-            style="background: radial-gradient(circle, #A88BC4 0%, rgba(168, 139, 196, 0) 72%);"
+            class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-44 rounded-full opacity-35 blur-3xl"
+            style="background: radial-gradient(circle, rgba(126, 169, 126, 0.45) 0%, rgba(168, 139, 196, 0.35) 52%, transparent 78%);"
           ></div>
 
           <div class="relative z-10 text-center">
-            <p class="reveal text-[11px] font-semibold uppercase tracking-[0.3em] text-inkSoft">
+            <p class="reveal text-[11px] font-semibold uppercase tracking-[0.3em] text-sageDeep">
               Cuenta regresiva
             </p>
             <h2 class="reveal reveal-delay-1 font-serif text-[2.1rem] font-semibold text-ink leading-tight mt-1">
@@ -592,7 +973,7 @@
               Cada segundo nos acerca a una noche inolvidable
             </p>
 
-            <!-- 4 Tarjetas Minimalistas con bordes en #D4AF37 -->
+            <!-- 4 Tarjetas Minimalistas con bordes en #D4AF37 y acentos en Dorado, Verde, Rosa y Lila -->
             <div
               id="countdown-grid"
               class="reveal reveal-delay-2 mt-7 grid grid-cols-4 gap-2"
@@ -600,30 +981,30 @@
               aria-live="off"
               aria-label="Tiempo restante para los 15 años de Juli"
             >
-              <!-- Días -->
+              <!-- Días (Dorado) -->
               <div class="rounded-2xl bg-creamSoft/85 border border-gold/80 px-1 py-4 shadow-softCard flex flex-col items-center justify-center relative overflow-hidden">
-                <span class="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent opacity-80"></span>
+                <span class="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-transparent via-gold to-transparent opacity-90"></span>
                 <span id="cd-days" class="font-serif text-[1.9rem] min-[390px]:text-[2.15rem] leading-none font-semibold text-ink tabular-nums">00</span>
                 <span class="mt-2 text-[9.5px] min-[390px]:text-[10px] font-semibold uppercase tracking-[0.08em] text-inkSoft">Días</span>
               </div>
 
-              <!-- Horas -->
+              <!-- Horas (Verde) -->
               <div class="rounded-2xl bg-creamSoft/85 border border-gold/80 px-1 py-4 shadow-softCard flex flex-col items-center justify-center relative overflow-hidden">
-                <span class="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent opacity-80"></span>
+                <span class="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-transparent via-sage to-transparent opacity-95"></span>
                 <span id="cd-hours" class="font-serif text-[1.9rem] min-[390px]:text-[2.15rem] leading-none font-semibold text-ink tabular-nums">00</span>
                 <span class="mt-2 text-[9.5px] min-[390px]:text-[10px] font-semibold uppercase tracking-[0.08em] text-inkSoft">Horas</span>
               </div>
 
-              <!-- Minutos -->
+              <!-- Minutos (Rosa) -->
               <div class="rounded-2xl bg-creamSoft/85 border border-gold/80 px-1 py-4 shadow-softCard flex flex-col items-center justify-center relative overflow-hidden">
-                <span class="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent opacity-80"></span>
+                <span class="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-transparent via-blush to-transparent opacity-95"></span>
                 <span id="cd-minutes" class="font-serif text-[1.9rem] min-[390px]:text-[2.15rem] leading-none font-semibold text-ink tabular-nums">00</span>
                 <span class="mt-2 text-[9.5px] min-[390px]:text-[10px] font-semibold uppercase tracking-[0.06em] text-inkSoft">Minutos</span>
               </div>
 
-              <!-- Segundos -->
+              <!-- Segundos (Lila) -->
               <div class="rounded-2xl bg-creamSoft/85 border border-gold/80 px-1 py-4 shadow-softCard flex flex-col items-center justify-center relative overflow-hidden">
-                <span class="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-blush to-lavender opacity-90"></span>
+                <span class="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-transparent via-lavender to-transparent opacity-95"></span>
                 <span id="cd-seconds" class="font-serif text-[1.9rem] min-[390px]:text-[2.15rem] leading-none font-semibold text-goldDeep tabular-nums">00</span>
                 <span class="mt-2 text-[9.5px] min-[390px]:text-[10px] font-semibold uppercase tracking-[0.05em] text-inkSoft">Segundos</span>
               </div>
@@ -641,7 +1022,7 @@
             <div class="reveal reveal-delay-3 mt-9 max-w-[300px] mx-auto relative">
               <div
                 aria-hidden="true"
-                class="pointer-events-none absolute -inset-1.5 rounded-[26px] bg-gradient-to-tr from-blush/40 via-gold/25 to-lavender/40 blur-md opacity-70"
+                class="pointer-events-none absolute -inset-1.5 rounded-[26px] bg-gradient-to-tr from-sage/45 via-blush/35 to-lavender/45 blur-md opacity-75"
               ></div>
               <figure class="relative p-2.5 pb-4 rounded-[24px] bg-creamSoft/90 border border-gold/65 shadow-softCard">
                 <div class="relative w-full aspect-[3/4] rounded-[18px] overflow-hidden border border-gold/30 bg-cream">
@@ -662,25 +1043,30 @@
         </section>
 
         <!-- Divisor editorial fino -->
-        <div class="px-8 flex items-center justify-center gap-3" aria-hidden="true">
-          <span class="h-[1px] flex-1 bg-gradient-to-r from-transparent via-blush/60 to-gold/65"></span>
+        <div class="relative z-10 px-8 flex items-center justify-center gap-3" aria-hidden="true">
+          <span class="h-[1px] flex-1 bg-gradient-to-r from-transparent via-blush/65 to-gold/65"></span>
           <span class="w-1.5 h-1.5 rotate-45 bg-blush"></span>
-          <span class="h-[1px] flex-1 bg-gradient-to-l from-transparent via-lavender/60 to-gold/65"></span>
+          <span class="h-[1px] flex-1 bg-gradient-to-l from-transparent via-sage/65 to-gold/65"></span>
         </div>
 
         <!-- =================================================================
              SECCIÓN 3: EL LUGAR Y UBICACIÓN
              ================================================================= -->
-        <section id="ubicacion" class="relative px-5 py-12 overflow-hidden">
+        <section id="ubicacion" class="relative z-10 px-5 py-12 overflow-hidden">
           <div
             aria-hidden="true"
             class="pointer-events-none absolute -right-20 top-10 w-60 h-60 rounded-full opacity-35 blur-3xl"
             style="background: radial-gradient(circle, #E9A6B5 0%, rgba(233, 166, 181, 0) 72%);"
           ></div>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -left-20 bottom-10 w-60 h-60 rounded-full opacity-35 blur-3xl"
+            style="background: radial-gradient(circle, #7EA97E 0%, rgba(126, 169, 126, 0) 72%);"
+          ></div>
 
           <div class="relative z-10">
             <div class="text-center">
-              <p class="reveal text-[11px] font-semibold uppercase tracking-[0.3em] text-inkSoft">
+              <p class="reveal text-[11px] font-semibold uppercase tracking-[0.3em] text-sageDeep">
                 Recepción
               </p>
               <h2 class="reveal reveal-delay-1 font-serif text-[2.1rem] font-semibold text-ink leading-tight mt-1">
@@ -691,10 +1077,10 @@
             <!-- Contenedor de imagen 4:3 con marco dorado sutil -->
             <div class="reveal reveal-delay-2 mt-6 p-2 rounded-[24px] bg-creamSoft/70 border border-gold/60 shadow-softCard">
               <div class="relative w-full aspect-[4/3] rounded-[18px] overflow-hidden bg-gradient-to-br from-creamSoft via-blush/20 to-lavender/20 border border-gold/30">
-                <!-- Placeholder elegante (se oculta automáticamente al colocar una foto válida en src) -->
+                <!-- Placeholder elegante (se oculta automáticamente cuando la foto está cargada) -->
                 <div
                   data-placeholder="lugar"
-                  class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center select-none"
+                  class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center select-none"
                 >
                   <div class="w-14 h-14 rounded-full bg-cream/85 border border-gold/55 flex items-center justify-center shadow-sm mb-3">
                     <svg class="w-6 h-6 text-goldDeep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
@@ -708,16 +1094,31 @@
 
                 <!-- REEMPLAZAR SRC CON FOTO DEL LUGAR -->
                 <img
-                  src=""
-                  alt="Foto del lugar de la fiesta de 15 años de Juli"
+                  src="/fotos/descarga.jpg"
+                  alt="Foto del salón de recepción de los 15 años de Juli"
                   data-photo-target="lugar"
-                  class="hidden absolute inset-0 w-full h-full object-cover"
+                  loading="lazy"
+                  class="absolute inset-0 w-full h-full object-cover object-center"
                 />
               </div>
             </div>
 
+            <!-- Dirección exacta y piso -->
+            <div class="reveal reveal-delay-2 mt-4 glass-card rounded-2xl px-4 py-3.5 text-center">
+              <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-inkSoft">
+                Dirección
+              </p>
+              <p class="font-serif text-[1.35rem] font-semibold text-ink leading-snug mt-0.5">
+                Cl 17 Sur #22 - 37, Bogotá
+              </p>
+              <div class="mt-2 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-blush/25 via-creamSoft/90 to-lavender/25 border border-gold/55">
+                <span class="w-1.5 h-1.5 rounded-full bg-goldDeep"></span>
+                <span class="text-[12.5px] font-semibold tracking-wide text-ink">Piso 4</span>
+              </div>
+            </div>
+
             <!-- Botón principal grande en la zona del pulgar -->
-            <div class="reveal reveal-delay-3 mt-6">
+            <div class="reveal reveal-delay-3 mt-5">
               <a
                 href="https://maps.app.goo.gl/5cvW4TS8qtZWzkjH9"
                 target="_blank"
@@ -735,17 +1136,17 @@
         </section>
 
         <!-- Divisor editorial fino -->
-        <div class="px-8 flex items-center justify-center gap-3" aria-hidden="true">
+        <div class="relative z-10 px-8 flex items-center justify-center gap-3" aria-hidden="true">
           <span class="h-[1px] flex-1 bg-gradient-to-r from-transparent via-lavender/65 to-gold/60"></span>
           <span class="w-1.5 h-1.5 rotate-45 bg-lavender"></span>
-          <span class="h-[1px] flex-1 bg-gradient-to-l from-transparent via-blush/65 to-gold/60"></span>
+          <span class="h-[1px] flex-1 bg-gradient-to-l from-transparent via-sage/65 to-gold/60"></span>
         </div>
 
         <!-- =================================================================
              SECCIÓN 4: MOMENTO ESPECIAL (FOTO FAMILIAR)
              ================================================================= -->
-        <section id="momento-especial" class="relative px-5 py-12 overflow-hidden">
-          <!-- Resplandores suaves combinando Rosa (#E9A6B5) y Lila (#A88BC4) -->
+        <section id="momento-especial" class="relative z-10 px-5 py-12 overflow-hidden">
+          <!-- Resplandores suaves combinando Rosa (#E9A6B5), Verde (#7EA97E) y Lila (#A88BC4) -->
           <div
             aria-hidden="true"
             class="pointer-events-none absolute -left-20 top-14 w-64 h-64 rounded-full opacity-45 blur-3xl"
@@ -756,10 +1157,15 @@
             class="pointer-events-none absolute -right-20 bottom-10 w-64 h-64 rounded-full opacity-40 blur-3xl"
             style="background: radial-gradient(circle, #A88BC4 0%, rgba(168, 139, 196, 0) 72%);"
           ></div>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-52 rounded-full opacity-30 blur-3xl"
+            style="background: radial-gradient(circle, #7EA97E 0%, rgba(126, 169, 126, 0) 72%);"
+          ></div>
 
           <div class="relative z-10">
             <div class="text-center">
-              <span class="reveal inline-block px-3.5 py-1 rounded-full text-[10.5px] font-semibold uppercase tracking-[0.26em] text-ink bg-gradient-to-r from-blush/35 to-lavender/35 border border-lavender/45">
+              <span class="reveal inline-block px-3.5 py-1 rounded-full text-[10.5px] font-semibold uppercase tracking-[0.26em] text-ink bg-gradient-to-r from-sageLight/60 via-blush/35 to-lavender/40 border border-sage/50">
                 Con quienes más amo
               </span>
               <h2 class="reveal reveal-delay-1 font-serif text-[2.1rem] font-semibold text-ink leading-tight mt-2.5">
@@ -823,20 +1229,56 @@
         </section>
 
         <!-- Divisor editorial fino -->
-        <div class="px-8 flex items-center justify-center gap-3" aria-hidden="true">
-          <span class="h-[1px] flex-1 bg-gradient-to-r from-transparent via-gold/55 to-gold/70"></span>
+        <div class="relative z-10 px-8 flex items-center justify-center gap-3" aria-hidden="true">
+          <span class="h-[1px] flex-1 bg-gradient-to-r from-transparent via-sage/60 to-gold/70"></span>
           <span class="w-1.5 h-1.5 rotate-45 bg-gold"></span>
-          <span class="h-[1px] flex-1 bg-gradient-to-l from-transparent via-gold/55 to-gold/70"></span>
+          <span class="h-[1px] flex-1 bg-gradient-to-l from-transparent via-lavender/60 to-gold/70"></span>
         </div>
+
+        <!-- Detalle: Lluvia de Sobres -->
+        <section id="lluvia-de-sobres" class="relative z-10 px-5 pt-10 pb-2 overflow-hidden">
+          <div class="reveal glass-card rounded-[24px] px-5 py-6 text-center relative overflow-hidden">
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full opacity-40 blur-2xl"
+              style="background: #E9A6B5;"
+            ></div>
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute -bottom-10 -left-10 w-28 h-28 rounded-full opacity-40 blur-2xl"
+              style="background: #7EA97E;"
+            ></div>
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute top-1/2 -left-8 w-24 h-24 rounded-full opacity-30 blur-2xl"
+              style="background: #A88BC4;"
+            ></div>
+
+            <div class="relative z-10 flex flex-col items-center">
+              <div class="w-12 h-12 rounded-full bg-creamSoft/90 border border-gold/65 flex items-center justify-center shadow-sm mb-3">
+                <svg class="w-6 h-6 text-goldDeep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 7l8 6 8-6" />
+                </svg>
+              </div>
+              <h2 class="font-serif text-[1.9rem] font-semibold text-ink leading-tight">
+                Lluvia de Sobres
+              </h2>
+              <p class="mt-1.5 text-[13.5px] text-inkSoft max-w-[270px] leading-relaxed">
+                Tu compañía es mi mejor regalo. Si deseas tener un detalle conmigo, será recibido con mucho cariño en lluvia de sobres.
+              </p>
+            </div>
+          </div>
+        </section>
 
         <!-- =================================================================
              SECCIÓN 5: CONFIRMACIÓN DE ASISTENCIA (RSVP VÍA WHATSAPP)
              ================================================================= -->
-        <section id="rsvp" class="relative px-5 pt-12 pb-14 overflow-hidden">
+        <section id="rsvp" class="relative z-10 px-5 pt-12 pb-14 overflow-hidden">
           <div
             aria-hidden="true"
-            class="pointer-events-none absolute -bottom-16 left-1/2 -translate-x-1/2 w-80 h-64 rounded-full opacity-35 blur-3xl"
-            style="background: radial-gradient(circle, #D4AF37 0%, rgba(212, 175, 55, 0) 70%);"
+            class="pointer-events-none absolute -bottom-16 left-1/2 -translate-x-1/2 w-80 h-64 rounded-full opacity-38 blur-3xl"
+            style="background: radial-gradient(circle, rgba(212, 175, 55, 0.5) 0%, rgba(126, 169, 126, 0.35) 45%, transparent 72%);"
           ></div>
 
           <div class="relative z-10">
@@ -899,7 +1341,7 @@
         </section>
 
         <!-- Pie de página editorial -->
-        <footer class="px-5 pt-2 pb-12 text-center">
+        <footer class="relative z-10 px-5 pt-2 pb-12 text-center">
           <div class="flex items-center justify-center gap-2.5 mb-2 text-gold/75" aria-hidden="true">
             <span class="h-[1px] w-8 bg-gold/40"></span>
             <span class="font-serif italic text-lg text-goldDeep">J</span>
@@ -1059,10 +1501,7 @@
           return;
         }
 
-        const message =
-          '¡Hola! Con mucha alegría acepto la invitación y confirmo mi asistencia a los 15 años de Juli el sábado 23 de enero de 2027 a las 6:30 PM.\n\n' +
-          'Nombre del invitado: ' + guestName + '\n\n' +
-          '¡Nos vemos en la celebración!';
+        const message = 'Hola, yo ' + guestName + ' confirmo mi asistencia.';
 
         const whatsappUrl =
           'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(message);
@@ -1073,6 +1512,51 @@
           window.location.href = whatsappUrl;
         }
       });
+
+      /* ===================================================================
+         5. ANIMACIÓN DE APERTURA DE VENTANA EN LA FOTO PRINCIPAL
+         Se abre automáticamente al cargar y puede repetirse al tocar la foto.
+         =================================================================== */
+      const portraitWindow = document.getElementById('portrait-window');
+      const portraitImg = document.getElementById('portrait-main-img');
+      if (portraitWindow) {
+        let isAnimatingReplay = false;
+
+        function openWindow() {
+          portraitWindow.classList.remove('is-closing');
+          portraitWindow.classList.add('is-opening');
+          requestAnimationFrame(function () {
+            portraitWindow.classList.add('is-open');
+          });
+          setTimeout(function () {
+            portraitWindow.classList.remove('is-opening');
+          }, 1650);
+        }
+
+        // Espera 3 segundos al entrar a la página y luego abre lentamente la ventana
+        setTimeout(openWindow, 3000);
+
+        function replayWindow() {
+          if (isAnimatingReplay) return;
+          isAnimatingReplay = true;
+          portraitWindow.classList.add('is-closing');
+          portraitWindow.classList.remove('is-open');
+          setTimeout(function () {
+            openWindow();
+            setTimeout(function () {
+              isAnimatingReplay = false;
+            }, 2600);
+          }, 1350);
+        }
+
+        portraitWindow.addEventListener('click', replayWindow);
+        portraitWindow.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            replayWindow();
+          }
+        });
+      }
     })();
   </script>
 </body>
