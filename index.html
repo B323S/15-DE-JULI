@@ -15,6 +15,15 @@
     rel="stylesheet"
   />
 
+  <!-- Detector instantáneo de vista (Admin vs Invitación) para evitar parpadeos -->
+  <script>
+    (function () {
+      var p = new URLSearchParams(window.location.search);
+      var isInvite = p.has('inv') || p.get('ver') === 'general';
+      document.documentElement.setAttribute('data-view', isInvite ? 'invite' : 'admin');
+    })();
+  </script>
+
   <!-- Tailwind CSS vía CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -126,8 +135,29 @@
       background-color: var(--cream);
     }
 
+    /* Control de vistas Admin vs Invitación */
+    html[data-view="admin"] #invitation-app {
+      display: none !important;
+    }
+
+    html[data-view="invite"] #admin-panel {
+      display: none !important;
+    }
+
+    .admin-chip {
+      transition: all 160ms ease;
+    }
+
+    .admin-chip[aria-pressed="true"] {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.24), rgba(126, 169, 126, 0.22));
+      border-color: #D4AF37;
+      color: #2C222E;
+      box-shadow: 0 4px 12px -4px rgba(212, 175, 55, 0.45);
+      font-weight: 600;
+    }
+
     @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
-      body {
+      html[data-view="invite"] body {
         background: #231B26;
       }
 
@@ -217,7 +247,8 @@
         display: none;
       }
 
-      /* En escritorio la portada se ajusta exactamente al alto de la pantalla simulada */
+      /* En escritorio la bienvenida y la portada se ajustan exactamente al alto de la pantalla simulada */
+      #bienvenida-invitado,
       #portada {
         min-height: 100%;
         padding-top: 3.4rem;
@@ -570,7 +601,307 @@
 </head>
 
 <body>
-  <div class="desktop-stage">
+  <!-- =======================================================================
+       PANEL DE ADMINISTRADOR (PANTALLA INICIAL AL ABRIR EL LINK PRINCIPAL)
+       ======================================================================= -->
+  <div id="admin-panel" class="min-h-[100dvh] w-full paper-grain relative overflow-x-hidden pb-16">
+    <!-- Acentos acuarela de fondo en Dorado, Verde, Rosa y Lila -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none fixed -top-24 -left-20 w-80 h-80 rounded-full opacity-45 blur-3xl"
+      style="background: radial-gradient(circle, #E9A6B5 0%, transparent 72%);"
+    ></div>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none fixed top-24 -right-24 w-80 h-80 rounded-full opacity-40 blur-3xl"
+      style="background: radial-gradient(circle, #7EA97E 0%, transparent 72%);"
+    ></div>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none fixed bottom-0 left-1/3 w-96 h-80 rounded-full opacity-35 blur-3xl"
+      style="background: radial-gradient(circle, #A88BC4 0%, transparent 72%);"
+    ></div>
+
+    <div class="relative z-10 max-w-2xl mx-auto px-4 sm:px-6 pt-7 sm:pt-10">
+      <!-- Encabezado Admin -->
+      <header class="text-center mb-7">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-creamSoft/85 border border-gold/55 text-[11px] font-semibold uppercase tracking-[0.22em] text-sageDeep shadow-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
+          Panel de Administrador
+        </div>
+        <h1 class="font-serif text-[2.35rem] sm:text-[2.7rem] font-semibold text-ink leading-tight mt-2.5">
+          Invitados — <span class="italic text-gold-foil">15 de Juli</span>
+        </h1>
+        <p class="text-[13.5px] text-inkSoft mt-1 max-w-md mx-auto leading-relaxed">
+          Crea el mensaje personalizado para cada invitado (pareja, hijos o familia) y copia su link único para enviar por WhatsApp.
+        </p>
+
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+          <a
+            href="?ver=general&preview=1"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-creamSoft/90 border border-gold/60 text-[13px] font-semibold text-ink hover:bg-creamSoft transition shadow-sm no-underline"
+          >
+            <svg class="w-4 h-4 text-goldDeep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            Ver invitación general
+          </a>
+          <span
+            id="admin-total-badge"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sageLight/55 via-creamSoft/90 to-lavender/30 border border-sage/45 text-[12.5px] font-semibold text-ink"
+          >
+            0 invitados guardados
+          </span>
+        </div>
+      </header>
+
+      <!-- Formulario de Nuevo / Editar Invitado -->
+      <section class="glass-card rounded-[26px] p-5 sm:p-6 mb-7">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h2 id="admin-form-title" class="font-serif text-[1.65rem] font-semibold text-ink leading-tight">
+            Nuevo invitado (#1)
+          </h2>
+          <button
+            type="button"
+            id="admin-cancel-edit"
+            class="hidden text-[12px] font-semibold text-[#9B2C46] underline underline-offset-2 cursor-pointer"
+          >
+            Cancelar edición
+          </button>
+        </div>
+
+        <form id="admin-guest-form" novalidate class="space-y-4">
+          <!-- 1. Nombre del invitado principal -->
+          <div>
+            <label for="admin-guest-name" class="block text-[11.5px] font-semibold uppercase tracking-[0.16em] text-inkSoft mb-1.5">
+              Nombre del invitado principal *
+            </label>
+            <input
+              id="admin-guest-name"
+              type="text"
+              placeholder="Ej. Juli, Carlos, Tía Marta..."
+              required
+              class="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-creamSoft/95 border border-gold/55 text-[16px] text-ink placeholder:text-inkSoft/50 focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/30 transition"
+            />
+            <p id="admin-name-error" class="hidden mt-1 text-[12px] font-medium text-[#9B2C46]">
+              Escribe el nombre del invitado principal.
+            </p>
+          </div>
+
+          <!-- 1B. Etiqueta: ¿De quién es el invitado? (Juli / Mamá / Papá / Sebas) -->
+          <div>
+            <span class="block text-[11.5px] font-semibold uppercase tracking-[0.16em] text-inkSoft mb-2">
+              ¿De quién es este invitado?
+            </span>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="owner-type-group">
+              <button type="button" data-owner="juli" aria-pressed="true" class="admin-chip px-3 py-2.5 rounded-xl border border-gold/50 bg-creamSoft/80 text-[13px] text-ink flex items-center justify-center gap-2 cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: #D4AF37;"></span>
+                <span>Juli</span>
+              </button>
+              <button type="button" data-owner="mama" aria-pressed="false" class="admin-chip px-3 py-2.5 rounded-xl border border-gold/50 bg-creamSoft/80 text-[13px] text-ink flex items-center justify-center gap-2 cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: #E9A6B5;"></span>
+                <span>Mamá</span>
+              </button>
+              <button type="button" data-owner="papa" aria-pressed="false" class="admin-chip px-3 py-2.5 rounded-xl border border-gold/50 bg-creamSoft/80 text-[13px] text-ink flex items-center justify-center gap-2 cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: #7EA97E;"></span>
+                <span>Papá</span>
+              </button>
+              <button type="button" data-owner="sebas" aria-pressed="false" class="admin-chip px-3 py-2.5 rounded-xl border border-gold/50 bg-creamSoft/80 text-[13px] text-ink flex items-center justify-center gap-2 cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: #A88BC4;"></span>
+                <span>Sebas</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Opciones de pareja / acompañante -->
+          <div>
+            <span class="block text-[11.5px] font-semibold uppercase tracking-[0.16em] text-inkSoft mb-2">
+              ¿Viene con pareja?
+            </span>
+            <div class="flex flex-wrap gap-2" id="partner-type-group">
+              <button type="button" data-partner="none" aria-pressed="true" class="admin-chip px-3.5 py-2 rounded-xl border border-gold/40 bg-creamSoft/75 text-[13px] text-ink cursor-pointer">
+                Solo / Sin pareja
+              </button>
+              <button type="button" data-partner="esposa" aria-pressed="false" class="admin-chip px-3.5 py-2 rounded-xl border border-gold/40 bg-creamSoft/75 text-[13px] text-ink cursor-pointer">
+                Esposa
+              </button>
+              <button type="button" data-partner="esposo" aria-pressed="false" class="admin-chip px-3.5 py-2 rounded-xl border border-gold/40 bg-creamSoft/75 text-[13px] text-ink cursor-pointer">
+                Esposo
+              </button>
+              <button type="button" data-partner="pareja" aria-pressed="false" class="admin-chip px-3.5 py-2 rounded-xl border border-gold/40 bg-creamSoft/75 text-[13px] text-ink cursor-pointer">
+                Pareja / Acompañante
+              </button>
+            </div>
+            <div id="partner-name-wrap" class="hidden mt-2.5">
+              <label id="partner-name-label" for="admin-partner-name" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-inkSoft mb-1">
+                Nombre de la esposa
+              </label>
+              <input
+                id="admin-partner-name"
+                type="text"
+                placeholder="Ej. Ana María"
+                class="w-full min-h-[46px] px-4 py-2 rounded-2xl bg-creamSoft/95 border border-gold/50 text-[15px] text-ink placeholder:text-inkSoft/50 focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/30 transition"
+              />
+            </div>
+          </div>
+
+          <!-- 3. Opciones de hijos / familia -->
+          <div>
+            <span class="block text-[11.5px] font-semibold uppercase tracking-[0.16em] text-inkSoft mb-2">
+              ¿Tiene hijo, hija, hijos o familia?
+            </span>
+            <div class="flex flex-wrap gap-2" id="kids-type-group">
+              <button type="button" data-kids="none" aria-pressed="true" class="admin-chip px-3.5 py-2 rounded-xl border border-gold/40 bg-creamSoft/75 text-[13px] text-ink cursor-pointer">
+                No
+              </button>
+              <button type="button" data-kids="hijo" aria-pressed="false" class="admin-chip px-3.5 py-2 rounded-xl border border-gold/40 bg-creamSoft/75 text-[13px] text-ink cursor-pointer">
+                Hijo
+              </button>
+              <button type="button" data-kids="hija" aria-pressed="false" class="admin-chip px-3.5 py-2 rounded-xl border border-gold/40 bg-creamSoft/75 text-[13px] text-ink cursor-pointer">
+                Hija
+              </button>
+              <button type="button" data-kids="hijos" aria-pressed="false" class="admin-chip px-3.5 py-2 rounded-xl border border-gold/40 bg-creamSoft/75 text-[13px] text-ink cursor-pointer">
+                Hijos
+              </button>
+              <button type="button" data-kids="familia" aria-pressed="false" class="admin-chip px-3.5 py-2 rounded-xl border border-gold/40 bg-creamSoft/75 text-[13px] text-ink cursor-pointer">
+                Y familia
+              </button>
+            </div>
+            <div id="kids-name-wrap" class="hidden mt-2.5">
+              <label id="kids-name-label" for="admin-kids-name" class="block text-[11px] font-semibold uppercase tracking-[0.14em] text-inkSoft mb-1">
+                Nombre del hijo
+              </label>
+              <input
+                id="admin-kids-name"
+                type="text"
+                placeholder="Ej. Mateo o Mateo y Sofía"
+                class="w-full min-h-[46px] px-4 py-2 rounded-2xl bg-creamSoft/95 border border-gold/50 text-[15px] text-ink placeholder:text-inkSoft/50 focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/30 transition"
+              />
+            </div>
+          </div>
+
+          <!-- 4. Mensaje editable para este invitado -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="admin-custom-msg" class="block text-[11.5px] font-semibold uppercase tracking-[0.16em] text-inkSoft">
+                Mensaje que verá al abrir su invitación (editable)
+              </label>
+              <button
+                type="button"
+                id="admin-reset-msg"
+                class="text-[11.5px] font-semibold text-sageDeep hover:text-ink underline underline-offset-2 cursor-pointer"
+              >
+                Regenerar automático
+              </button>
+            </div>
+            <textarea
+              id="admin-custom-msg"
+              rows="3"
+              placeholder="Te queremos invitar a ti, [Nombre], a mi fiesta de 15 años"
+              class="w-full px-4 py-3 rounded-2xl bg-creamSoft/95 border border-gold/50 text-[15px] leading-relaxed text-ink placeholder:text-inkSoft/50 focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/30 transition resize-y"
+            ></textarea>
+          </div>
+
+          <!-- Vista previa en vivo del saludo inicial en celular -->
+          <div class="rounded-2xl border border-gold/50 bg-gradient-to-b from-creamSoft/90 via-cream/85 to-blush/15 px-4 py-4 text-center">
+            <span class="block text-[10px] font-semibold uppercase tracking-[0.26em] text-sageDeep mb-1">
+              Vista previa en pantalla inicial del invitado
+            </span>
+            <p id="admin-live-preview" class="font-serif text-[1.45rem] leading-snug text-ink font-medium">
+              Te queremos invitar a mi fiesta de 15 años
+            </p>
+          </div>
+
+          <!-- Botón Guardar Invitado -->
+          <button
+            type="submit"
+            id="admin-submit-btn"
+            class="btn-gold w-full rounded-2xl px-5 py-3.5 flex items-center justify-center gap-2 text-[15px] font-semibold cursor-pointer"
+          >
+            <svg class="w-5 h-5 text-ink shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+            </svg>
+            <span id="admin-submit-text">Guardar invitado y generar link</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Lista de Invitados Guardados -->
+      <section aria-label="Lista de invitados y links personalizados">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+          <h2 class="font-serif text-[1.8rem] font-semibold text-ink leading-tight">
+            Lista de Invitados
+          </h2>
+          <input
+            id="admin-search"
+            type="search"
+            placeholder="Buscar invitado..."
+            class="w-full sm:w-56 min-h-[42px] px-3.5 py-2 rounded-xl bg-creamSoft/90 border border-gold/45 text-[14px] text-ink placeholder:text-inkSoft/55 focus:outline-none focus:border-gold transition"
+          />
+        </div>
+
+        <!-- Filtros por etiqueta: Todos / Juli / Mamá / Papá / Sebas -->
+        <div id="owner-filter-group" class="flex flex-wrap gap-2 mb-4" aria-label="Filtrar por anfitrión">
+          <button type="button" data-filter="all" aria-pressed="true" class="admin-chip px-3 py-1.5 rounded-full border border-gold/45 bg-creamSoft/85 text-[12px] text-ink cursor-pointer">
+            Todos (<span data-count="all">0</span>)
+          </button>
+          <button type="button" data-filter="juli" aria-pressed="false" class="admin-chip px-3 py-1.5 rounded-full border border-gold/45 bg-creamSoft/85 text-[12px] text-ink inline-flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2 h-2 rounded-full" style="background: #D4AF37;"></span>
+            Juli (<span data-count="juli">0</span>)
+          </button>
+          <button type="button" data-filter="mama" aria-pressed="false" class="admin-chip px-3 py-1.5 rounded-full border border-gold/45 bg-creamSoft/85 text-[12px] text-ink inline-flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2 h-2 rounded-full" style="background: #E9A6B5;"></span>
+            Mamá (<span data-count="mama">0</span>)
+          </button>
+          <button type="button" data-filter="papa" aria-pressed="false" class="admin-chip px-3 py-1.5 rounded-full border border-gold/45 bg-creamSoft/85 text-[12px] text-ink inline-flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2 h-2 rounded-full" style="background: #7EA97E;"></span>
+            Papá (<span data-count="papa">0</span>)
+          </button>
+          <button type="button" data-filter="sebas" aria-pressed="false" class="admin-chip px-3 py-1.5 rounded-full border border-gold/45 bg-creamSoft/85 text-[12px] text-ink inline-flex items-center gap-1.5 cursor-pointer">
+            <span class="w-2 h-2 rounded-full" style="background: #A88BC4;"></span>
+            Sebas (<span data-count="sebas">0</span>)
+          </button>
+        </div>
+
+        <div id="admin-guest-list" class="space-y-3.5"></div>
+
+        <div id="admin-empty-state" class="glass-card rounded-2xl px-5 py-8 text-center">
+          <p class="font-serif text-xl font-medium text-ink">Aún no has agregado invitados</p>
+          <p class="text-[13px] text-inkSoft mt-1">
+            Agrega a tu primer invitado arriba (ej. <strong>Juli</strong>) para generar y copiar su link propio.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Notificación flotante tipo toast -->
+    <div
+      id="admin-toast"
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-ink text-creamSoft text-[13.5px] font-semibold shadow-xl border border-gold/60 opacity-0 translate-y-3 transition-all duration-300"
+    >
+      ¡Link copiado!
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       VISTA DE INVITACIÓN MÓVIL (PARA INVITADOS O VISTA PREVIA)
+       ======================================================================= -->
+  <div id="invitation-app" class="desktop-stage">
+    <!-- Botón discreto solo cuando el administrador entra en modo vista previa (?preview=1) -->
+    <a
+      id="admin-back-pill"
+      href="./"
+      class="hidden fixed top-3 left-3 z-[60] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-ink/90 text-creamSoft border border-gold/70 text-[12px] font-semibold shadow-lg backdrop-blur-md no-underline"
+    >
+      <svg class="w-3.5 h-3.5 text-goldLight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" />
+      </svg>
+      Volver al Admin
+    </a>
+
     <!-- Fondo desenfocado elegante visible solo en computadora -->
     <div class="desktop-backdrop" aria-hidden="true"></div>
 
@@ -691,6 +1022,100 @@
             <span class="bayou-firefly" style="left: 60%; top: 82%; width: 4px; height: 4px; background: #A7D49D; box-shadow: 0 0 9px 2.5px rgba(126,169,126,0.72); --dur: 17.5s; --delay: -12s; --twinkle: 4.7s; --dx1: -10px; --dx2: 14px; --dx3: -6px; --peak: 0.82;"></span>
           </div>
         </div>
+
+        <!-- =================================================================
+             SECCIÓN 0: BIENVENIDA PERSONALIZADA (EN GRANDE EN MEDIO DEL CELULAR)
+             Solo visible cuando el invitado entra desde su link personalizado.
+             ================================================================= -->
+        <section
+          id="bienvenida-invitado"
+          class="hidden relative z-10 min-h-[100dvh] flex flex-col justify-between px-6 pt-12 pb-10 overflow-hidden text-center"
+        >
+          <!-- Marco dorado delicado -->
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-3.5 rounded-[26px] border border-gold/40"
+          ></div>
+
+          <!-- Encabezado superior sutil -->
+          <div class="relative z-10 flex flex-col items-center">
+            <div class="flex items-center justify-center gap-3 text-gold mb-2">
+              <span class="h-[1px] w-9 bg-gradient-to-r from-transparent to-gold/80"></span>
+              <svg class="w-6 h-6 text-gold" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <path
+                  d="M16 3L18.4 10.6L26 13L18.4 15.4L16 23L13.6 15.4L6 13L13.6 10.6L16 3Z"
+                  stroke="currentColor"
+                  stroke-width="1.25"
+                  fill="rgba(212, 175, 55, 0.18)"
+                />
+              </svg>
+              <span class="h-[1px] w-9 bg-gradient-to-l from-transparent to-gold/80"></span>
+            </div>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.32em] text-sageDeep">
+              Invitación Especial
+            </p>
+          </div>
+
+          <!-- Mensaje grande personalizado en el centro exacto del celular -->
+          <div class="relative z-10 my-auto py-8">
+            <div class="glass-card rounded-[28px] px-6 py-9 relative overflow-hidden">
+              <div
+                aria-hidden="true"
+                class="pointer-events-none absolute -top-12 -right-12 w-32 h-32 rounded-full opacity-40 blur-2xl"
+                style="background: #E9A6B5;"
+              ></div>
+              <div
+                aria-hidden="true"
+                class="pointer-events-none absolute -bottom-12 -left-12 w-32 h-32 rounded-full opacity-40 blur-2xl"
+                style="background: #7EA97E;"
+              ></div>
+
+              <p
+                id="guest-welcome-message"
+                class="relative z-10 font-serif text-[2.15rem] sm:text-[2.3rem] leading-[1.24] font-semibold text-ink tracking-tight"
+              >
+                Te queremos invitar a mi fiesta de 15 años
+              </p>
+
+              <!-- Filigrana dorada inferior -->
+              <svg
+                class="relative z-10 w-36 h-4 mx-auto mt-5 text-gold/80"
+                viewBox="0 0 180 18"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path d="M8 9H74" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" />
+                <path d="M106 9H172" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" />
+                <path
+                  d="M90 2.5L96.5 9L90 15.5L83.5 9L90 2.5Z"
+                  stroke="currentColor"
+                  stroke-width="1"
+                  fill="rgba(126, 169, 126, 0.4)"
+                />
+              </svg>
+
+              <p class="relative z-10 mt-3 text-[11.5px] font-semibold uppercase tracking-[0.26em] text-inkSoft">
+                Mis 15 Años • Juli
+              </p>
+            </div>
+          </div>
+
+          <!-- Indicador para deslizar hacia la invitación normal -->
+          <div class="relative z-10">
+            <a
+              href="#portada"
+              class="inline-flex flex-col items-center gap-1.5 text-inkSoft hover:text-ink transition-colors no-underline"
+              aria-label="Deslizar para abrir la invitación"
+            >
+              <span class="text-[10.5px] uppercase tracking-[0.26em] font-semibold">
+                Desliza para abrir
+              </span>
+              <svg class="w-5 h-5 text-goldDeep animate-scroll-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+              </svg>
+            </a>
+          </div>
+        </section>
 
         <!-- =================================================================
              SECCIÓN 1: PORTADA PRINCIPAL + MENSAJE DE DIOS
@@ -1515,12 +1940,13 @@
 
       /* ===================================================================
          5. ANIMACIÓN DE APERTURA DE VENTANA EN LA FOTO PRINCIPAL
-         Se abre automáticamente al cargar y puede repetirse al tocar la foto.
+         Espera 3 segundos al hacerse visible y se abre lentamente; se puede
+         repetir tocando la foto.
          =================================================================== */
       const portraitWindow = document.getElementById('portrait-window');
-      const portraitImg = document.getElementById('portrait-main-img');
       if (portraitWindow) {
         let isAnimatingReplay = false;
+        let hasScheduledInitialOpen = false;
 
         function openWindow() {
           portraitWindow.classList.remove('is-closing');
@@ -1533,8 +1959,30 @@
           }, 1650);
         }
 
-        // Espera 3 segundos al entrar a la página y luego abre lentamente la ventana
-        setTimeout(openWindow, 3000);
+        function scheduleInitialOpen() {
+          if (hasScheduledInitialOpen) return;
+          hasScheduledInitialOpen = true;
+          setTimeout(openWindow, 3000);
+        }
+
+        if (document.documentElement.getAttribute('data-view') === 'invite') {
+          if ('IntersectionObserver' in window) {
+            const winObserver = new IntersectionObserver(
+              function (entries, obs) {
+                entries.forEach(function (entry) {
+                  if (entry.isIntersecting) {
+                    scheduleInitialOpen();
+                    obs.unobserve(entry.target);
+                  }
+                });
+              },
+              { threshold: 0.25 }
+            );
+            winObserver.observe(portraitWindow);
+          } else {
+            scheduleInitialOpen();
+          }
+        }
 
         function replayWindow() {
           if (isAnimatingReplay) return;
@@ -1556,6 +2004,637 @@
             replayWindow();
           }
         });
+      }
+
+      /* ===================================================================
+         6. PANEL DE ADMINISTRADOR + LINKS PERSONALIZADOS POR INVITADO
+         =================================================================== */
+      const STORAGE_KEY = 'juli_xv_guests_v1';
+
+      function encodeGuestPayload(obj) {
+        const json = JSON.stringify(obj);
+        const bytes = new TextEncoder().encode(json);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function decodeGuestPayload(token) {
+        try {
+          let base64 = token.replace(/-/g, '+').replace(/_/g, '/');
+          while (base64.length % 4) base64 += '=';
+          const binary = atob(base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          return JSON.parse(new TextDecoder().decode(bytes));
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function highlightNamesHtml(message, names) {
+        let html = escapeHtml(message).replace(/\n/g, '<br>');
+        const cleanNames = (names || [])
+          .map(function (n) { return (n || '').trim(); })
+          .filter(Boolean)
+          .sort(function (a, b) { return b.length - a.length; });
+
+        cleanNames.forEach(function (name) {
+          const escapedName = escapeHtml(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const regex = new RegExp('(' + escapedName + ')', 'g');
+          html = html.replace(
+            regex,
+            '<span class="italic text-gold-foil">$1</span>'
+          );
+        });
+        return html;
+      }
+
+      function buildAutoMessage(guest) {
+        const name = (guest.name || '').trim();
+        const partnerType = guest.partnerType || 'none';
+        const partnerName = (guest.partnerName || '').trim();
+        const kidsType = guest.kidsType || 'none';
+        const kidsName = (guest.kidsName || '').trim();
+
+        if (!name) {
+          return 'Te queremos invitar a mi fiesta de 15 años';
+        }
+
+        const companions = [];
+        if (partnerType === 'esposa') {
+          companions.push(partnerName ? 'tu esposa ' + partnerName : 'tu esposa');
+        } else if (partnerType === 'esposo') {
+          companions.push(partnerName ? 'tu esposo ' + partnerName : 'tu esposo');
+        } else if (partnerType === 'pareja') {
+          companions.push(partnerName ? 'tu pareja ' + partnerName : 'tu pareja');
+        }
+
+        if (kidsType === 'hijo') {
+          companions.push(kidsName ? 'tu hijo ' + kidsName : 'tu hijo');
+        } else if (kidsType === 'hija') {
+          companions.push(kidsName ? 'tu hija ' + kidsName : 'tu hija');
+        } else if (kidsType === 'hijos') {
+          companions.push(kidsName ? 'tus hijos ' + kidsName : 'tus hijos');
+        } else if (kidsType === 'familia') {
+          companions.push('tu familia');
+        }
+
+        if (companions.length === 0) {
+          return 'Te queremos invitar a ti, ' + name + ', a mi fiesta de 15 años';
+        }
+        if (companions.length === 1) {
+          if (kidsType === 'familia') {
+            return 'Te queremos invitar a ti, ' + name + ', y a tu familia a mi fiesta de 15 años';
+          }
+          return 'Te queremos invitar a ti, ' + name + ', junto a ' + companions[0] + ', a mi fiesta de 15 años';
+        }
+        return (
+          'Te queremos invitar a ti, ' +
+          name +
+          ', junto a ' +
+          companions[0] +
+          ' y ' +
+          companions[1] +
+          ', a mi fiesta de 15 años'
+        );
+      }
+
+      function getGuestHighlightList(guest) {
+        const list = [];
+        if (guest.name) list.push(guest.name);
+        if (guest.partnerType && guest.partnerType !== 'none' && guest.partnerName) {
+          list.push(guest.partnerName);
+        }
+        if (guest.kidsType && guest.kidsType !== 'none' && guest.kidsType !== 'familia' && guest.kidsName) {
+          list.push(guest.kidsName);
+        }
+        return list;
+      }
+
+      function buildGuestInviteUrl(guest, isPreview) {
+        const payload = {
+          g: guest.name,
+          m: guest.message || buildAutoMessage(guest),
+          h: getGuestHighlightList(guest),
+        };
+        const token = encodeGuestPayload(payload);
+        const base = window.location.origin + window.location.pathname;
+        return base + '?inv=' + token + (isPreview ? '&preview=1' : '');
+      }
+
+      // ---- MODO INVITACIÓN (CUANDO SE ABRE UN LINK PERSONALIZADO O VISTA PREVIA) ----
+      const urlParams = new URLSearchParams(window.location.search);
+      const invToken = urlParams.get('inv');
+      const isAdminPreview = urlParams.get('preview') === '1';
+
+      if (isAdminPreview) {
+        const backPill = document.getElementById('admin-back-pill');
+        if (backPill) {
+          backPill.href = window.location.pathname || './';
+          backPill.classList.remove('hidden');
+        }
+      }
+
+      if (invToken) {
+        const decoded = decodeGuestPayload(invToken);
+        if (decoded && decoded.m) {
+          const welcomeSection = document.getElementById('bienvenida-invitado');
+          const welcomeMsgEl = document.getElementById('guest-welcome-message');
+          if (welcomeSection && welcomeMsgEl) {
+            welcomeMsgEl.innerHTML = highlightNamesHtml(decoded.m, decoded.h || [decoded.g]);
+            welcomeSection.classList.remove('hidden');
+          }
+          if (decoded.g && guestNameInput && !guestNameInput.value) {
+            guestNameInput.value = decoded.g;
+          }
+          if (decoded.g) {
+            document.title = 'Invitación para ' + decoded.g + ' — Mis 15 Años | Juli';
+          }
+        }
+      }
+
+      // ---- MODO PANEL DE ADMINISTRADOR ----
+      if (document.documentElement.getAttribute('data-view') === 'admin') {
+        const adminForm = document.getElementById('admin-guest-form');
+        const adminFormTitle = document.getElementById('admin-form-title');
+        const adminCancelEdit = document.getElementById('admin-cancel-edit');
+        const adminGuestName = document.getElementById('admin-guest-name');
+        const adminNameError = document.getElementById('admin-name-error');
+        const partnerGroup = document.getElementById('partner-type-group');
+        const partnerWrap = document.getElementById('partner-name-wrap');
+        const partnerLabel = document.getElementById('partner-name-label');
+        const adminPartnerName = document.getElementById('admin-partner-name');
+        const kidsGroup = document.getElementById('kids-type-group');
+        const kidsWrap = document.getElementById('kids-name-wrap');
+        const kidsLabel = document.getElementById('kids-name-label');
+        const adminKidsName = document.getElementById('admin-kids-name');
+        const adminCustomMsg = document.getElementById('admin-custom-msg');
+        const adminResetMsg = document.getElementById('admin-reset-msg');
+        const adminLivePreview = document.getElementById('admin-live-preview');
+        const adminSubmitText = document.getElementById('admin-submit-text');
+        const adminGuestList = document.getElementById('admin-guest-list');
+        const adminEmptyState = document.getElementById('admin-empty-state');
+        const adminTotalBadge = document.getElementById('admin-total-badge');
+        const adminSearch = document.getElementById('admin-search');
+        const adminToast = document.getElementById('admin-toast');
+        const ownerGroup = document.getElementById('owner-type-group');
+        const ownerFilterGroup = document.getElementById('owner-filter-group');
+
+        const OWNER_META = {
+          juli:  { label: 'Juli',  dot: '#D4AF37', bg: 'rgba(212, 175, 55, 0.22)',  border: 'rgba(169, 132, 30, 0.55)' },
+          mama:  { label: 'Mamá',  dot: '#E9A6B5', bg: 'rgba(233, 166, 181, 0.34)', border: 'rgba(201, 118, 138, 0.55)' },
+          papa:  { label: 'Papá',  dot: '#7EA97E', bg: 'rgba(126, 169, 126, 0.28)', border: 'rgba(75, 116, 81, 0.52)' },
+          sebas: { label: 'Sebas', dot: '#A88BC4', bg: 'rgba(168, 139, 196, 0.30)', border: 'rgba(128, 97, 160, 0.55)' },
+        };
+
+        let guests = [];
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+          if (Array.isArray(saved)) guests = saved;
+        } catch (err) {
+          guests = [];
+        }
+
+        let editingId = null;
+        let currentOwner = 'juli';
+        let activeOwnerFilter = 'all';
+        let currentPartnerType = 'none';
+        let currentKidsType = 'none';
+        let isCustomMsgTouched = false;
+        let toastTimer = null;
+
+        function setOwnerType(owner) {
+          currentOwner = OWNER_META[owner] ? owner : 'juli';
+          ownerGroup.querySelectorAll('button[data-owner]').forEach(function (btn) {
+            btn.setAttribute('aria-pressed', btn.getAttribute('data-owner') === currentOwner ? 'true' : 'false');
+          });
+        }
+
+        function setOwnerFilter(filter) {
+          activeOwnerFilter = filter;
+          ownerFilterGroup.querySelectorAll('button[data-filter]').forEach(function (btn) {
+            btn.setAttribute('aria-pressed', btn.getAttribute('data-filter') === filter ? 'true' : 'false');
+          });
+          renderGuestList();
+        }
+
+        function showToast(text) {
+          if (!adminToast) return;
+          adminToast.textContent = text;
+          adminToast.classList.remove('opacity-0', 'translate-y-3');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            adminToast.classList.add('opacity-0', 'translate-y-3');
+          }, 2300);
+        }
+
+        function saveGuests() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(guests));
+          } catch (err) {
+            // Ignorar si el navegador bloquea storage
+          }
+        }
+
+        function getDraftGuest() {
+          return {
+            name: adminGuestName.value.trim(),
+            owner: currentOwner,
+            partnerType: currentPartnerType,
+            partnerName: adminPartnerName.value.trim(),
+            kidsType: currentKidsType,
+            kidsName: adminKidsName.value.trim(),
+            message: adminCustomMsg.value.trim(),
+          };
+        }
+
+        function syncPreview() {
+          const draft = getDraftGuest();
+          if (!isCustomMsgTouched) {
+            const autoMsg = buildAutoMessage(draft);
+            adminCustomMsg.value = autoMsg;
+            draft.message = autoMsg;
+          }
+          const finalMsg = draft.message || buildAutoMessage(draft);
+          adminLivePreview.innerHTML = highlightNamesHtml(finalMsg, getGuestHighlightList(draft));
+        }
+
+        function setPartnerType(type) {
+          currentPartnerType = type;
+          partnerGroup.querySelectorAll('button[data-partner]').forEach(function (btn) {
+            btn.setAttribute('aria-pressed', btn.getAttribute('data-partner') === type ? 'true' : 'false');
+          });
+          if (type === 'none') {
+            partnerWrap.classList.add('hidden');
+            adminPartnerName.value = '';
+          } else {
+            partnerWrap.classList.remove('hidden');
+            if (type === 'esposa') {
+              partnerLabel.textContent = 'Nombre de la esposa';
+              adminPartnerName.placeholder = 'Ej. Ana María';
+            } else if (type === 'esposo') {
+              partnerLabel.textContent = 'Nombre del esposo';
+              adminPartnerName.placeholder = 'Ej. Andrés Felipe';
+            } else {
+              partnerLabel.textContent = 'Nombre de la pareja o acompañante';
+              adminPartnerName.placeholder = 'Ej. Laura';
+            }
+          }
+          syncPreview();
+        }
+
+        function setKidsType(type) {
+          currentKidsType = type;
+          kidsGroup.querySelectorAll('button[data-kids]').forEach(function (btn) {
+            btn.setAttribute('aria-pressed', btn.getAttribute('data-kids') === type ? 'true' : 'false');
+          });
+          if (type === 'none' || type === 'familia') {
+            kidsWrap.classList.add('hidden');
+            adminKidsName.value = '';
+          } else {
+            kidsWrap.classList.remove('hidden');
+            if (type === 'hijo') {
+              kidsLabel.textContent = 'Nombre del hijo';
+              adminKidsName.placeholder = 'Ej. Mateo';
+            } else if (type === 'hija') {
+              kidsLabel.textContent = 'Nombre de la hija';
+              adminKidsName.placeholder = 'Ej. Sofía';
+            } else {
+              kidsLabel.textContent = 'Nombres de los hijos';
+              adminKidsName.placeholder = 'Ej. Mateo y Sofía';
+            }
+          }
+          syncPreview();
+        }
+
+        function resetForm() {
+          editingId = null;
+          isCustomMsgTouched = false;
+          adminGuestName.value = '';
+          adminPartnerName.value = '';
+          adminKidsName.value = '';
+          adminCustomMsg.value = '';
+          adminNameError.classList.add('hidden');
+          adminGuestName.classList.remove('border-[#9B2C46]');
+          adminCancelEdit.classList.add('hidden');
+          adminSubmitText.textContent = 'Guardar invitado y generar link';
+          adminFormTitle.textContent = 'Nuevo invitado (#' + (guests.length + 1) + ')';
+          setOwnerType(activeOwnerFilter !== 'all' ? activeOwnerFilter : 'juli');
+          setPartnerType('none');
+          setKidsType('none');
+        }
+
+        function copyTextToClipboard(text) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text).catch(function () {
+              fallbackCopy(text);
+            });
+          }
+          fallbackCopy(text);
+          return Promise.resolve();
+        }
+
+        function fallbackCopy(text) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+          } catch (err) {}
+          document.body.removeChild(ta);
+        }
+
+        function renderGuestList() {
+          const count = guests.length;
+          adminTotalBadge.textContent =
+            count === 1 ? '1 invitado guardado' : count + ' invitados guardados';
+
+          // Actualiza contadores por anfitrión (Todos / Juli / Mamá / Papá / Sebas)
+          const ownerCounts = { all: count, juli: 0, mama: 0, papa: 0, sebas: 0 };
+          guests.forEach(function (g) {
+            const key = OWNER_META[g.owner] ? g.owner : 'juli';
+            ownerCounts[key] += 1;
+          });
+          Object.keys(ownerCounts).forEach(function (k) {
+            const el = ownerFilterGroup.querySelector('[data-count="' + k + '"]');
+            if (el) el.textContent = String(ownerCounts[k]);
+          });
+
+          if (!editingId) {
+            adminFormTitle.textContent = 'Nuevo invitado (#' + (count + 1) + ')';
+          }
+
+          const query = (adminSearch.value || '').trim().toLowerCase();
+          const filtered = guests
+            .map(function (g, index) { return { guest: g, number: index + 1 }; })
+            .filter(function (item) {
+              const ownerKey = OWNER_META[item.guest.owner] ? item.guest.owner : 'juli';
+              if (activeOwnerFilter !== 'all' && ownerKey !== activeOwnerFilter) {
+                return false;
+              }
+              if (!query) return true;
+              const haystack = (
+                item.guest.name + ' ' +
+                OWNER_META[ownerKey].label + ' ' +
+                (item.guest.partnerName || '') + ' ' +
+                (item.guest.kidsName || '') + ' ' +
+                (item.guest.message || '')
+              ).toLowerCase();
+              return haystack.includes(query);
+            });
+
+          adminGuestList.innerHTML = '';
+          if (guests.length === 0) {
+            adminEmptyState.classList.remove('hidden');
+            return;
+          }
+          adminEmptyState.classList.add('hidden');
+
+          if (filtered.length === 0) {
+            const emptyMsg = query
+              ? 'No se encontraron invitados con "' + escapeHtml(query) + '".'
+              : 'No hay invitados registrados en la etiqueta ' + escapeHtml(OWNER_META[activeOwnerFilter] ? OWNER_META[activeOwnerFilter].label : '') + '.';
+            adminGuestList.innerHTML =
+              '<div class="glass-card rounded-2xl px-4 py-6 text-center text-[13.5px] text-inkSoft">' + emptyMsg + '</div>';
+            return;
+          }
+
+          filtered.forEach(function (item) {
+            const g = item.guest;
+            const num = item.number;
+            const ownerKey = OWNER_META[g.owner] ? g.owner : 'juli';
+            const ownerInfo = OWNER_META[ownerKey];
+            const inviteUrl = buildGuestInviteUrl(g, false);
+            const previewUrl = buildGuestInviteUrl(g, true);
+            const waShareText =
+              '¡Hola ' + g.name + '! Te comparto tu invitación especial a los 15 años de Juli:\n' + inviteUrl;
+            const waShareUrl = 'https://wa.me/?text=' + encodeURIComponent(waShareText);
+
+            const tags = [];
+            if (g.partnerType && g.partnerType !== 'none') {
+              const label = g.partnerType.charAt(0).toUpperCase() + g.partnerType.slice(1);
+              tags.push(g.partnerName ? label + ': ' + g.partnerName : label);
+            }
+            if (g.kidsType && g.kidsType !== 'none') {
+              if (g.kidsType === 'familia') {
+                tags.push('Y familia');
+              } else {
+                const kLabel = g.kidsType.charAt(0).toUpperCase() + g.kidsType.slice(1);
+                tags.push(g.kidsName ? kLabel + ': ' + g.kidsName : kLabel);
+              }
+            }
+
+            const tagsHtml = tags
+              .map(function (t) {
+                return (
+                  '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-sageLight/60 border border-sage/45 text-[11px] font-semibold text-ink">' +
+                  escapeHtml(t) +
+                  '</span>'
+                );
+              })
+              .join('');
+
+            const ownerBadgeHtml =
+              '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-ink" style="background:' +
+              ownerInfo.bg +
+              '; border: 1px solid ' +
+              ownerInfo.border +
+              ';">' +
+              '<span class="w-2 h-2 rounded-full" style="background:' + ownerInfo.dot + ';"></span>' +
+              escapeHtml(ownerInfo.label) +
+              '</span>';
+
+            const card = document.createElement('article');
+            card.className = 'glass-card rounded-[22px] p-4 sm:p-5 space-y-3';
+            card.innerHTML =
+              '<div class="flex items-start justify-between gap-3">' +
+                '<div class="min-w-0">' +
+                  '<div class="flex flex-wrap items-center gap-2">' +
+                    '<span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-creamSoft/90 border border-gold/55 text-[11px] font-bold text-ink">#' + num + '</span>' +
+                    ownerBadgeHtml +
+                    '<h3 class="font-serif text-[1.45rem] font-semibold text-ink leading-tight truncate">' + escapeHtml(g.name) + '</h3>' +
+                  '</div>' +
+                  (tagsHtml ? '<div class="mt-1.5 flex flex-wrap gap-1.5">' + tagsHtml + '</div>' : '') +
+                '</div>' +
+                '<div class="flex items-center gap-1.5 shrink-0">' +
+                  '<button type="button" data-action="edit" data-id="' + g.id + '" class="px-2.5 py-1.5 rounded-lg bg-creamSoft/90 border border-gold/45 text-[11.5px] font-semibold text-ink hover:border-gold cursor-pointer">Editar</button>' +
+                  '<button type="button" data-action="delete" data-id="' + g.id + '" class="px-2.5 py-1.5 rounded-lg bg-creamSoft/90 border border-[#9B2C46]/30 text-[11.5px] font-semibold text-[#9B2C46] hover:bg-[#9B2C46]/10 cursor-pointer">Borrar</button>' +
+                '</div>' +
+              '</div>' +
+              '<p class="rounded-xl bg-creamSoft/80 border border-gold/30 px-3.5 py-2.5 font-serif italic text-[1.08rem] leading-snug text-ink/95">“' + escapeHtml(g.message) + '”</p>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5">' +
+                '<button type="button" data-action="copy" data-url="' + escapeHtml(inviteUrl) + '" class="btn-gold !min-h-[44px] rounded-xl px-3.5 py-2 flex items-center justify-center gap-2 text-[13px] font-semibold cursor-pointer">' +
+                  '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>' +
+                  '<span>Copiar link</span>' +
+                '</button>' +
+                '<a href="' + escapeHtml(waShareUrl) + '" target="_blank" rel="noopener noreferrer" class="min-h-[44px] rounded-xl px-3.5 py-2 bg-gradient-to-r from-sageLight/75 to-sage/45 border border-sageDeep/40 text-ink flex items-center justify-center gap-2 text-[13px] font-semibold no-underline hover:brightness-95 transition">' +
+                  '<span>Enviar WhatsApp</span>' +
+                '</a>' +
+                '<a href="' + escapeHtml(previewUrl) + '" class="min-h-[44px] rounded-xl px-3.5 py-2 bg-creamSoft/90 border border-gold/55 text-ink flex items-center justify-center gap-2 text-[13px] font-semibold no-underline hover:border-gold transition">' +
+                  '<span>Ver invitación</span>' +
+                '</a>' +
+              '</div>';
+
+            adminGuestList.appendChild(card);
+          });
+        }
+
+        ownerGroup.addEventListener('click', function (e) {
+          const btn = e.target.closest('button[data-owner]');
+          if (btn) setOwnerType(btn.getAttribute('data-owner'));
+        });
+
+        ownerFilterGroup.addEventListener('click', function (e) {
+          const btn = e.target.closest('button[data-filter]');
+          if (btn) setOwnerFilter(btn.getAttribute('data-filter'));
+        });
+
+        partnerGroup.addEventListener('click', function (e) {
+          const btn = e.target.closest('button[data-partner]');
+          if (btn) setPartnerType(btn.getAttribute('data-partner'));
+        });
+
+        kidsGroup.addEventListener('click', function (e) {
+          const btn = e.target.closest('button[data-kids]');
+          if (btn) setKidsType(btn.getAttribute('data-kids'));
+        });
+
+        adminGuestName.addEventListener('input', function () {
+          if (adminGuestName.value.trim()) {
+            adminNameError.classList.add('hidden');
+            adminGuestName.classList.remove('border-[#9B2C46]');
+          }
+          syncPreview();
+        });
+
+        adminPartnerName.addEventListener('input', syncPreview);
+        adminKidsName.addEventListener('input', syncPreview);
+
+        adminCustomMsg.addEventListener('input', function () {
+          isCustomMsgTouched = true;
+          syncPreview();
+        });
+
+        adminResetMsg.addEventListener('click', function () {
+          isCustomMsgTouched = false;
+          syncPreview();
+          showToast('Mensaje automático restaurado');
+        });
+
+        adminCancelEdit.addEventListener('click', resetForm);
+
+        adminSearch.addEventListener('input', renderGuestList);
+
+        adminForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const draft = getDraftGuest();
+          if (!draft.name) {
+            adminNameError.classList.remove('hidden');
+            adminGuestName.classList.add('border-[#9B2C46]');
+            adminGuestName.focus();
+            return;
+          }
+          const finalMessage = draft.message || buildAutoMessage(draft);
+
+          if (editingId) {
+            const idx = guests.findIndex(function (g) { return g.id === editingId; });
+            if (idx !== -1) {
+              guests[idx] = {
+                id: editingId,
+                name: draft.name,
+                owner: draft.owner,
+                partnerType: draft.partnerType,
+                partnerName: draft.partnerName,
+                kidsType: draft.kidsType,
+                kidsName: draft.kidsName,
+                message: finalMessage,
+              };
+            }
+            saveGuests();
+            renderGuestList();
+            resetForm();
+            showToast('Invitado actualizado');
+          } else {
+            const newGuest = {
+              id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              name: draft.name,
+              owner: draft.owner,
+              partnerType: draft.partnerType,
+              partnerName: draft.partnerName,
+              kidsType: draft.kidsType,
+              kidsName: draft.kidsName,
+              message: finalMessage,
+            };
+            guests.push(newGuest);
+            saveGuests();
+            renderGuestList();
+            resetForm();
+            showToast('Invitado guardado — ya puedes copiar su link');
+          }
+        });
+
+        adminGuestList.addEventListener('click', function (e) {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.getAttribute('data-action');
+
+          if (action === 'copy') {
+            const url = btn.getAttribute('data-url');
+            copyTextToClipboard(url).then(function () {
+              showToast('¡Link personalizado copiado!');
+            });
+            return;
+          }
+
+          const id = btn.getAttribute('data-id');
+          if (action === 'delete') {
+            guests = guests.filter(function (g) { return g.id !== id; });
+            if (editingId === id) resetForm();
+            saveGuests();
+            renderGuestList();
+            showToast('Invitado eliminado');
+            return;
+          }
+
+          if (action === 'edit') {
+            const target = guests.find(function (g) { return g.id === id; });
+            if (!target) return;
+            editingId = target.id;
+            isCustomMsgTouched = true;
+            adminGuestName.value = target.name || '';
+            setOwnerType(target.owner || 'juli');
+            setPartnerType(target.partnerType || 'none');
+            adminPartnerName.value = target.partnerName || '';
+            setKidsType(target.kidsType || 'none');
+            adminKidsName.value = target.kidsName || '';
+            adminCustomMsg.value = target.message || buildAutoMessage(target);
+            adminFormTitle.textContent = 'Editando a ' + target.name;
+            adminSubmitText.textContent = 'Guardar cambios';
+            adminCancelEdit.classList.remove('hidden');
+            syncPreview();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+
+        resetForm();
+        renderGuestList();
       }
     })();
   </script>
