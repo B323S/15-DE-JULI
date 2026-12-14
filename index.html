@@ -310,6 +310,67 @@
       filter: brightness(0.97);
     }
 
+    /* Botón animado intuitivo para "Confirma aquí" */
+    @keyframes confirmPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow:
+          0 10px 26px -6px rgba(173, 134, 24, 0.58),
+          0 0 0 0 rgba(212, 175, 55, 0.55),
+          inset 0 1px 0 rgba(255, 250, 232, 0.7);
+      }
+      50% {
+        transform: scale(1.028);
+        box-shadow:
+          0 16px 32px -6px rgba(173, 134, 24, 0.72),
+          0 0 0 10px rgba(212, 175, 55, 0),
+          inset 0 1px 0 rgba(255, 250, 232, 0.85);
+      }
+    }
+
+    @keyframes confirmSheen {
+      0%, 62% {
+        transform: translateX(-140%) skewX(-22deg);
+      }
+      100% {
+        transform: translateX(260%) skewX(-22deg);
+      }
+    }
+
+    @keyframes confirmArrowNudge {
+      0%, 100% {
+        transform: translateX(0);
+      }
+      50% {
+        transform: translateX(5px);
+      }
+    }
+
+    .btn-confirm-pulse {
+      position: relative;
+      overflow: hidden;
+      animation: confirmPulse 2.3s ease-in-out infinite;
+    }
+
+    .btn-confirm-pulse::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 42%;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 252, 238, 0.55) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      pointer-events: none;
+      animation: confirmSheen 3.2s ease-in-out infinite;
+    }
+
+    .confirm-arrow-nudge {
+      animation: confirmArrowNudge 1.5s ease-in-out infinite;
+    }
+
     /* Tarjeta translúcida editorial */
     .glass-card {
       background: linear-gradient(
@@ -579,7 +640,10 @@
       .animate-scroll-hint,
       .bayou-firefly,
       .lotus-float,
-      .lotus-float-reverse {
+      .lotus-float-reverse,
+      .btn-confirm-pulse,
+      .btn-confirm-pulse::after,
+      .confirm-arrow-nudge {
         animation: none;
       }
       .window-photo {
@@ -1548,8 +1612,8 @@
 
                 <!-- REEMPLAZAR SRC CON FOTO DEL LUGAR -->
                 <img
-                  src="/fotos/descarga.jpg"
-                  alt="Foto del salón de recepción de los 15 años de Juli"
+                  src="/fotos/moon-night.jpg"
+                  alt="Fachada de Moon Night Eventos y Recepciones"
                   data-photo-target="lugar"
                   loading="lazy"
                   class="absolute inset-0 w-full h-full object-cover object-center"
@@ -1559,32 +1623,41 @@
 
             <!-- Dirección exacta y piso -->
             <div class="reveal reveal-delay-2 mt-4 glass-card rounded-2xl px-4 py-3.5 text-center">
-              <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-inkSoft">
-                Dirección
+              <p class="text-[11px] font-semibold uppercase tracking-[0.24em] text-goldDeep">
+                Moon Night • Dirección
               </p>
-              <p class="font-serif text-[1.35rem] font-semibold text-ink leading-snug mt-0.5">
-                Cl 17 Sur #22 - 37, Bogotá
+              <p class="font-serif text-[1.45rem] font-semibold text-ink leading-snug mt-0.5">
+                Restrepo, Bogotá
               </p>
-              <div class="mt-2 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-blush/25 via-creamSoft/90 to-lavender/25 border border-gold/55">
+              <p class="text-[13.5px] font-medium text-ink/90 mt-0.5">
+                (Cl 17 Sur #22 - 37)
+              </p>
+              <div class="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-r from-blush/25 via-creamSoft/90 to-lavender/25 border border-gold/55">
                 <span class="w-1.5 h-1.5 rounded-full bg-goldDeep"></span>
                 <span class="text-[12.5px] font-semibold tracking-wide text-ink">Piso 4</span>
               </div>
             </div>
 
-            <!-- Botón principal grande en la zona del pulgar -->
-            <div class="reveal reveal-delay-3 mt-5">
+            <!-- Botón principal animado y súper intuitivo en la zona del pulgar -->
+            <div class="reveal reveal-delay-3 mt-5 space-y-2">
               <a
                 href="https://maps.app.goo.gl/5cvW4TS8qtZWzkjH9"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="btn-gold w-full rounded-2xl px-5 py-3.5 flex items-center justify-center gap-2.5 text-[15px] font-semibold tracking-[0.01em] no-underline"
+                class="btn-gold btn-confirm-pulse w-full rounded-2xl px-5 py-4 flex items-center justify-center gap-2.5 text-[16px] font-bold tracking-[0.01em] no-underline"
               >
-                <svg class="w-5 h-5 shrink-0 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <svg class="w-5 h-5 shrink-0 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6.5-5.35-6.5-11a6.5 6.5 0 1113 0c0 5.65-6.5 11-6.5 11z" />
                   <circle cx="12" cy="10" r="2.3" />
                 </svg>
                 <span>Ver ubicación en Google Maps</span>
+                <svg class="w-4 h-4 shrink-0 text-ink confirm-arrow-nudge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6" />
+                </svg>
               </a>
+              <p class="text-center text-[11.5px] font-medium text-inkSoft">
+                Toca el botón para abrir cómo llegar en Google Maps
+              </p>
             </div>
           </div>
         </section>
@@ -1772,16 +1845,24 @@
                 </p>
               </div>
 
-              <!-- Botón principal en la zona del pulgar -->
-              <button
-                type="submit"
-                class="btn-gold w-full rounded-2xl px-5 py-3.5 flex items-center justify-center gap-2.5 text-[15px] font-semibold tracking-[0.01em] cursor-pointer"
-              >
-                <svg class="w-5 h-5 shrink-0 text-ink" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M20.52 3.48A11.86 11.86 0 0012.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.87 11.87 0 005.73 1.46h.01c6.55 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zm-8.46 18.3h-.01a9.87 9.87 0 01-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.84 9.84 0 01-1.51-5.24c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 012.89 7c0 5.45-4.44 9.87-9.87 9.87zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z" />
-                </svg>
-                <span>Confirmar por WhatsApp</span>
-              </button>
+              <!-- Botón principal animado y súper intuitivo en la zona del pulgar -->
+              <div class="space-y-2">
+                <button
+                  type="submit"
+                  class="btn-gold btn-confirm-pulse w-full rounded-2xl px-5 py-4 flex items-center justify-center gap-2.5 text-[16px] font-bold tracking-[0.01em] cursor-pointer"
+                >
+                  <svg class="w-5 h-5 shrink-0 text-ink" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M20.52 3.48A11.86 11.86 0 0012.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.87 11.87 0 005.73 1.46h.01c6.55 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zm-8.46 18.3h-.01a9.87 9.87 0 01-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.84 9.84 0 01-1.51-5.24c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 012.89 7c0 5.45-4.44 9.87-9.87 9.87zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z" />
+                  </svg>
+                  <span>Confirma aquí</span>
+                  <svg class="w-4 h-4 shrink-0 text-ink confirm-arrow-nudge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6" />
+                  </svg>
+                </button>
+                <p class="text-center text-[11.5px] font-medium text-inkSoft">
+                  Toca el botón para enviar tu confirmación por WhatsApp
+                </p>
+              </div>
 
               <!-- Confirmación visual sutil tras abrir WhatsApp -->
               <p
